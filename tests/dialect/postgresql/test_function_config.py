@@ -52,9 +52,6 @@ def get_proconfig(connection, name):
     ).scalar()
 
 
-# Rendering / normalization (no database).
-
-
 def test_render_set_clauses():
     function = make_function(
         {"search_path": ["pg_catalog", "pg_temp"], "statement_timeout": 5000}
@@ -121,7 +118,7 @@ def test_normalize_rejects_ambiguous_values(config, message):
 def test_normalize_rejects_unsupported_types(value):
     with pytest.raises(TypeError, match="takes a string or a number"):
         normalize_config({"myapp.flag": value})
-    with pytest.raises(TypeError):
+    with pytest.raises(TypeError, match="takes a string or a number"):
         normalize_config({"search_path": value})
 
 
@@ -172,7 +169,7 @@ def test_config_is_normalized_at_declaration():
         "f", "SELECT 1;", config={"search_path": ("a",), "work_mem": "64"}
     )
 
-    # So an equivalent trigger function declared twice is not a conflict.
+    # Equivalent spellings must not count as conflicting declarations.
     functions = Functions()
     functions.append(
         trigger_function("t", "BEGIN RETURN NEW; END", config={"Search_Path": ["a"]})
@@ -225,7 +222,6 @@ def test_with_config(cls):
     )
     assert item.config == {"myapp.flag": "on", "search_path": ("public",)}
 
-    # Replaces all settings; passing the existing ones along keeps them.
     assert item.with_config(work_mem="64MB").config == {"work_mem": "64MB"}
     assert item.with_config(item.config, work_mem="64MB").config == {
         "myapp.flag": "on",
@@ -233,16 +229,6 @@ def test_with_config(cls):
         "work_mem": "64MB",
     }
     assert item.with_config().config is None
-
-
-def test_trigger_function_config():
-    function = trigger_function(
-        "f", "BEGIN RETURN NEW; END", config={"search_path": ["pg_catalog"]}
-    )
-    assert function.config == {"search_path": ("pg_catalog",)}
-
-
-# Against a database.
 
 
 @pytest.mark.parametrize(
@@ -259,6 +245,9 @@ def test_trigger_function_config():
         {"statement_timeout": 5000},
         {"application_name": "it's, a b"},
         {"myapp.flag": "X"},
+        {"MyApp.Flag": "X"},
+        {"myapp.größe": "1"},
+        {"cpu_tuple_cost": 0.5},
         {
             "search_path": ["pg_catalog", "pg_temp"],
             "statement_timeout": "5s",
@@ -270,6 +259,7 @@ def test_create_then_compare_has_no_diff(pg, config):
     function = make_function(config)
     with pg.connect() as connection:
         execute(connection, function.to_sql_create())
+        assert get_proconfig(connection, "show_path")
         assert compare_functions(connection, Functions([function])) == []
 
 
@@ -282,7 +272,6 @@ def test_round_trip_update(pg):
         )
         assert compare_functions(connection, Functions([function])) == []
 
-        # Changing the value produces an update, which applies the new value.
         changed = make_function({"search_path": ["public", "pg_temp"]})
         diff = compare_functions(connection, Functions([changed]))
         assert len(diff) == 1
@@ -293,10 +282,10 @@ def test_round_trip_update(pg):
         assert get_proconfig(connection, "show_path") == ["search_path=public, pg_temp"]
         assert compare_functions(connection, Functions([changed])) == []
 
-        # Removing the config produces an update which removes it.
         removed = make_function()
         diff = compare_functions(connection, Functions([removed]))
         assert len(diff) == 1
+        assert isinstance(diff[0], UpdateFunctionOp)
         execute(connection, diff[0].to_sql())
         assert get_proconfig(connection, "show_path") is None
         assert compare_functions(connection, Functions([removed])) == []
@@ -372,7 +361,6 @@ def test_procedure_config(pg):
         execute(connection, diff[0].to_sql())
         assert compare_procedures(connection, Procedures([changed])) == []
 
-        # Removing the config produces an update which removes it.
         removed = replace(procedure, config=None)
         diff = compare_procedures(connection, Procedures([removed]))
         assert len(diff) == 1
@@ -390,3 +378,8 @@ def test_undeclared_procedure_config_is_a_diff(pg):
         diff = compare_procedures(connection, Procedures([procedure]))
         assert len(diff) == 1
         assert isinstance(diff[0], UpdateProcedureOp)
+
+        declared = Procedure(
+            "noop", "SELECT 1;", config={"search_path": ["pg_catalog"]}
+        )
+        assert compare_procedures(connection, Procedures([declared.normalize()])) == []

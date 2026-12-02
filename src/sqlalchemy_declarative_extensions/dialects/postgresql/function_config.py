@@ -1,7 +1,7 @@
 """Function/procedure-local configuration parameters, i.e. `SET name = value`.
 
 PostgreSQL stores these in `pg_proc.proconfig` as `name=value` strings. The value is
-stored essentially as written, except that elements of list-valued settings (such as
+stored as written, except that elements of list-valued settings (such as
 `search_path`) are double-quoted when they are not plain identifiers. This library
 renders every element as a single-quoted string literal, which round-trips.
 """
