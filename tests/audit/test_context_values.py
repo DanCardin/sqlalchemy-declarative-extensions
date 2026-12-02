@@ -1,7 +1,7 @@
 import pytest
 import sqlalchemy.exc
 from pytest_mock_resources import create_postgres_fixture
-from sqlalchemy import Column, types
+from sqlalchemy import Column, text, types
 from sqlalchemy.dialects.postgresql import JSONB
 
 from sqlalchemy_declarative_extensions import (
@@ -64,6 +64,18 @@ def test_sets_session_value_to_none(pg):
     assert audit_row.audit_nickname is None
 
 
+def test_session_value_not_a_string(pg):
+    Base.metadata.create_all(bind=pg.connection())
+    pg.commit()
+
+    set_context_values(pg, username=123)
+    pg.add(Foo(id=1, name=None, json=None))
+    pg.commit()
+
+    audit_row = pg.execute(Foo.__audit_table__.select()).fetchone()
+    assert audit_row.audit_username == "123"
+
+
 def test_fails_to_set_session_values(pg):
     Base.metadata.create_all(bind=pg.connection())
     pg.commit()
@@ -79,3 +91,31 @@ def test_fails_to_set_session_values(pg):
 
     audit_rows = pg.execute(Foo.__audit_table__.select()).fetchall()
     assert audit_rows == []
+
+
+def test_session_value_with_quote(pg):
+    Base.metadata.create_all(bind=pg.connection())
+    pg.commit()
+
+    set_context_values(pg, username="O'Brien")
+    pg.add(Foo(id=1, name=None, json=None))
+    pg.commit()
+
+    audit_row = pg.execute(Foo.__audit_table__.select()).fetchone()
+    assert audit_row.audit_username == "O'Brien"
+
+
+def test_session_value_is_not_executed_as_sql(pg):
+    Base.metadata.create_all(bind=pg.connection())
+    pg.commit()
+
+    value = "x'; SELECT set_config('audit.injected', 'yes', true); --"
+    set_context_values(pg, username=value)
+    injected = pg.execute(text("SELECT current_setting('audit.injected', true)"))
+    assert injected.scalar() in (None, "")
+
+    pg.add(Foo(id=1, name=None, json=None))
+    pg.commit()
+
+    audit_row = pg.execute(Foo.__audit_table__.select()).fetchone()
+    assert audit_row.audit_username == value
