@@ -10,7 +10,11 @@ from sqlalchemy_declarative_extensions import (
     register_trigger,
 )
 from sqlalchemy_declarative_extensions.dialects.postgresql.trigger import Trigger
-from sqlalchemy_declarative_extensions.sql import qualify_name, quote_name
+from sqlalchemy_declarative_extensions.sql import (
+    qualify_name,
+    quote_identifier,
+    quote_name,
+)
 
 default_primary_key = Column(
     "audit_pk", types.Integer(), primary_key=True, autoincrement=True
@@ -194,7 +198,7 @@ def create_audit_functions(
         if column.name == AUDIT_PK:
             continue
 
-        audit_columns.append(quote_name(column.name))
+        audit_columns.append(quote_identifier(column.name))
 
         if column.name in {
             AUDIT_PK,
@@ -213,8 +217,8 @@ def create_audit_functions(
             old_elements.append(value)
             new_elements.append(value)
         else:
-            old_elements.append(f'OLD."{column.name}"')
-            new_elements.append(f'NEW."{column.name}"')
+            old_elements.append(f"OLD.{quote_identifier(column.name)}")
+            new_elements.append(f"NEW.{quote_identifier(column.name)}")
 
     audit_columns_str = ", ".join(audit_columns)
     old_elements_str = ", ".join(old_elements)

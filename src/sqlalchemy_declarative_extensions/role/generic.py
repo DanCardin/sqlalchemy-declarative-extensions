@@ -5,6 +5,7 @@ from dataclasses import dataclass, replace
 from typing import Sequence
 
 from sqlalchemy_declarative_extensions.context import context
+from sqlalchemy_declarative_extensions.sql import quote_identifier
 
 __all__ = [
     "Role",
@@ -135,7 +136,7 @@ def role_names(roles: list[Role | str]) -> list[str]:
 
 
 def quote_name(role: Role | str) -> str:
-    return f'"{role_name(role)}"'
+    return quote_identifier(role_name(role))
 
 
 def quote_names(roles: Sequence[Role | str]) -> str:
