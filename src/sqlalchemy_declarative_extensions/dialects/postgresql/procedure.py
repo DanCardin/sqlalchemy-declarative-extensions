@@ -4,10 +4,16 @@ import enum
 import re
 import textwrap
 from dataclasses import dataclass, replace
+from typing import Mapping
 
 from typing_extensions import Self
 
 from sqlalchemy_declarative_extensions.dialects.from_string import FromStrings
+from sqlalchemy_declarative_extensions.dialects.postgresql.function_config import (
+    ConfigValue,
+    config_to_sql,
+    normalize_config,
+)
 from sqlalchemy_declarative_extensions.procedure import base
 from sqlalchemy_declarative_extensions.sql import quote_name
 
@@ -41,8 +47,13 @@ class Procedure(base.Procedure):
 
     security: ProcedureSecurity = ProcedureSecurity.invoker
 
+    #: Procedure-local configuration parameters, rendered as `SET name = value`.
+    #: See `Function.config`.
+    config: Mapping[str, ConfigValue] | None = None
+
     def __post_init__(self):
         self.security = ProcedureSecurity.from_string(self.security)
+        self.config = normalize_config(self.config)
 
     @property
     def _has_sqlbody(self) -> bool:
@@ -62,6 +73,8 @@ class Procedure(base.Procedure):
         if self.security == ProcedureSecurity.definer:
             components.append("SECURITY DEFINER")
 
+        components.extend(config_to_sql(self.config))
+
         components.append(f"LANGUAGE {self.language}")
         if self._has_sqlbody:
             components.append(self.definition)
@@ -77,13 +90,25 @@ class Procedure(base.Procedure):
         definition = textwrap.dedent(self.definition)
         if self._has_sqlbody:
             definition = definition.strip()
-        return replace(self, definition=definition)
+        return replace(
+            self, definition=definition, config=normalize_config(self.config)
+        )
 
     def with_security(self, security: ProcedureSecurity | str):
         return replace(self, security=ProcedureSecurity.from_string(security))
 
     def with_security_definer(self):
         return replace(self, security=ProcedureSecurity.definer)
+
+    def with_config(
+        self, config: Mapping[str, ConfigValue] | None = None, **settings: ConfigValue
+    ):
+        """Replace all of the procedure's configuration parameters (`SET name = value`).
+
+        Keyword settings take precedence over `config`. To add to the existing
+        settings instead, pass them along: `p.with_config(p.config, work_mem="64MB")`.
+        """
+        return replace(self, config={**(config or {}), **settings} or None)
 
 
 type_map = {
