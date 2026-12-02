@@ -43,3 +43,17 @@ def test_create_roles(snowflake):
     assert len(roles) == 2
     assert roles[0].name == "im_a_role"
     assert roles[1].name == "im_a_user"
+
+
+def test_render_options_with_quotes():
+    role = Role("foo", comment="it's", email="o'brien@example.com")
+    assert role.to_sql_create() == [
+        "CREATE USER foo WITH COMMENT = 'it''s' EMAIL = 'o''brien@example.com';"
+    ]
+
+
+def test_render_options_with_backslashes():
+    role = Role("foo", comment="C:\\dir\\", email="a\\'b@example.com")
+    assert role.to_sql_create() == [
+        "CREATE USER foo WITH COMMENT = 'C:\\\\dir\\\\' EMAIL = 'a\\\\''b@example.com';"
+    ]

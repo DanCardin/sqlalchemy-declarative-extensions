@@ -4,6 +4,7 @@ from dataclasses import dataclass, field, fields
 from datetime import datetime
 
 from sqlalchemy_declarative_extensions.role import generic
+from sqlalchemy_declarative_extensions.sql import quote_literal
 
 
 class ValidUntilInifinty:
@@ -143,7 +144,9 @@ class Role(generic.Role):
             )
         else:
             result.append("SELECT set_config('role.original', current_role, false);")
-            result.append(f"SELECT set_config('role', '{self.name}', false);")
+            result.append(
+                f"SELECT set_config('role', {quote_literal(self.name)}, false);"
+            )
 
         return result
 
@@ -272,12 +275,16 @@ def postgres_render_role_options(role: Role | RoleDiff, raw: bool = False) -> li
         segments.append(segment)
 
     if isinstance(role, Role) and role.password is not None:
-        password = (
-            role.password.resolve(raw=raw)
-            if isinstance(role.password, generic.Env)
-            else role.password
-        )
-        segment = f"PASSWORD '{password}'"
+        if isinstance(role.password, generic.Env) and not raw:
+            # A placeholder for the alembic migration, filled in when it runs.
+            segment = f"PASSWORD '{role.password.resolve(raw=False)}'"
+        else:
+            password = (
+                role.password.resolve(raw=raw)
+                if isinstance(role.password, generic.Env)
+                else role.password
+            )
+            segment = f"PASSWORD {quote_literal(password)}"
         segments.append(segment)
 
     if role.valid_until is not None:
@@ -285,7 +292,7 @@ def postgres_render_role_options(role: Role | RoleDiff, raw: bool = False) -> li
             timestamp = "infinity"
         else:
             timestamp = role.valid_until.isoformat()
-        segment = f"VALID UNTIL '{timestamp}'"
+        segment = f"VALID UNTIL {quote_literal(timestamp)}"
         segments.append(segment)
 
     return segments

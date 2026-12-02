@@ -4,6 +4,7 @@ import enum
 from dataclasses import dataclass, field, fields
 
 from sqlalchemy_declarative_extensions.role import generic
+from sqlalchemy_declarative_extensions.sql import quote_literal
 
 
 @enum.unique
@@ -279,26 +280,35 @@ class RoleDiff:
         )
 
 
+def _quote_literal(value: str) -> str:
+    """Render ``value`` as a Snowflake string literal.
+
+    Backslash starts an escape sequence in Snowflake string literals, so it is
+    doubled as well as the single quote.
+    """
+    return quote_literal(value.replace("\\", "\\\\"))
+
+
 def render_role_options(role: Role | RoleDiff) -> list[str]:
     segments = []
 
     if role.comment is not None:
-        segments.append(f"COMMENT = '{role.comment}'")
+        segments.append(f"COMMENT = {_quote_literal(role.comment)}")
 
     if role.login_name is not None:
-        segments.append(f"LOGIN_NAME = '{role.login_name}'")
+        segments.append(f"LOGIN_NAME = {_quote_literal(role.login_name)}")
 
     if role.display_name is not None:
-        segments.append(f"DISPLAY_NAME = '{role.display_name}'")
+        segments.append(f"DISPLAY_NAME = {_quote_literal(role.display_name)}")
 
     if role.first_name is not None:
-        segments.append(f"FIRST_NAME = '{role.first_name}'")
+        segments.append(f"FIRST_NAME = {_quote_literal(role.first_name)}")
 
     if role.last_name is not None:
-        segments.append(f"LAST_NAME = '{role.last_name}'")
+        segments.append(f"LAST_NAME = {_quote_literal(role.last_name)}")
 
     if role.email is not None:
-        segments.append(f"EMAIL = '{role.email}'")
+        segments.append(f"EMAIL = {_quote_literal(role.email)}")
 
     if role.must_change_password is not None:
         must_change_password = "TRUE" if role.must_change_password else "FALSE"
@@ -315,13 +325,13 @@ def render_role_options(role: Role | RoleDiff) -> list[str]:
         segments.append(f"MINS_TO_UNLOCK = {role.mins_to_unlock}")
 
     if role.default_warehouse is not None:
-        segments.append(f"DEFAULT_WAREHOUSE = '{role.default_warehouse}'")
+        segments.append(f"DEFAULT_WAREHOUSE = {_quote_literal(role.default_warehouse)}")
 
     if role.default_namespace is not None:
-        segments.append(f"DEFAULT_NAMESPACE = '{role.default_namespace}'")
+        segments.append(f"DEFAULT_NAMESPACE = {_quote_literal(role.default_namespace)}")
 
     if role.default_role is not None:
-        segments.append(f"DEFAULT_ROLE = '{role.default_role}'")
+        segments.append(f"DEFAULT_ROLE = {_quote_literal(role.default_role)}")
 
     if role.default_secondary_roles is not None:
         secondary_roles = ", ".join(f"'{r}'" for r in role.default_secondary_roles)

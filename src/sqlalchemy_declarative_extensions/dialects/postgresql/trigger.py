@@ -6,7 +6,7 @@ from sqlalchemy.engine import Connection
 
 from sqlalchemy_declarative_extensions.dialects.from_string import FromStrings
 from sqlalchemy_declarative_extensions.function.base import Function
-from sqlalchemy_declarative_extensions.sql import quote_name
+from sqlalchemy_declarative_extensions.sql import quote_literal, quote_name
 from sqlalchemy_declarative_extensions.trigger import base
 
 
@@ -214,7 +214,9 @@ class Trigger(base.Trigger):
 
         components.append("EXECUTE PROCEDURE")
         args_quoted = (
-            tuple(f"'{arg}'" for arg in self.arguments) if self.arguments else ()
+            tuple(quote_literal(arg) for arg in self.arguments)
+            if self.arguments
+            else ()
         )
         components.append(quote_name(self.execute_name) + f"({','.join(args_quoted)})")
         return " ".join(components) + ";"
