@@ -93,11 +93,10 @@ def _normalize_list_value(name: str, value: ConfigValue) -> tuple[str, ...]:
 
 
 def _normalize_scalar_value(name: str, value: object) -> str:
-    match value:
-        case [element]:
-            value = element
-        case [*_]:
+    if isinstance(value, (list, tuple)):
+        if len(value) != 1:
             raise ValueError(f"`{name}` takes a single value, got {value!r}.")
+        value = value[0]
 
     match value:
         case str():
