@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-from sqlalchemy import MetaData, text
+from sqlalchemy import MetaData
 from sqlalchemy.engine import Connection
 
 from sqlalchemy_declarative_extensions import Views
-from sqlalchemy_declarative_extensions.sql import match_name
+from sqlalchemy_declarative_extensions.sql import match_name, raw_sql
 from sqlalchemy_declarative_extensions.view.compare import compare_views
 
 
@@ -16,6 +16,6 @@ def view_ddl(views: Views, view_filter: list[str] | None = None):
                 continue
 
             for command in op.to_sql(connection.dialect):
-                connection.execute(text(command))
+                connection.execute(raw_sql(command))
 
     return after_create

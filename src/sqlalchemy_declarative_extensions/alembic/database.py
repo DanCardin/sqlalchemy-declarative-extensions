@@ -7,6 +7,7 @@ from sqlalchemy_declarative_extensions.alembic.base import (
     register_comparator_dispatcher,
     register_renderer_dispatcher,
     register_rewriter_dispatcher,
+    render_execute,
 )
 from sqlalchemy_declarative_extensions.database.base import Databases
 from sqlalchemy_declarative_extensions.database.compare import (
@@ -28,7 +29,7 @@ def compare_databases(autogen_context: AutogenContext, upgrade_ops, _):
 
 
 def render_database(autogen_context: AutogenContext, op: DatabaseOp):
-    return [f'op.execute("{command}")' for command in op.to_sql()]
+    return [render_execute(command) for command in op.to_sql()]
 
 
 register_comparator_dispatcher(compare_databases, target="database")

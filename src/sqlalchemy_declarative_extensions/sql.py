@@ -5,6 +5,8 @@ from collections.abc import Callable, Iterable, Sequence
 from operator import attrgetter
 from typing import Any, TypeVar
 
+from sqlalchemy.schema import DDL
+
 from sqlalchemy_declarative_extensions.typing import Protocol, runtime_checkable
 
 
@@ -87,6 +89,16 @@ def filter_ignored(
             key(item), ignore, include=include, case_sensitive=case_sensitive
         )
     ]
+
+
+def raw_sql(statement: str) -> DDL:
+    """Return an executable which runs `statement` exactly as written.
+
+    `text()` treats `:name` as a bind parameter, even inside string literals and
+    quoted identifiers. `DDL` doesn't, but applies %-formatting to the statement,
+    so `%` is escaped for it.
+    """
+    return DDL(statement.replace("%", "%%"))
 
 
 @runtime_checkable

@@ -9,6 +9,8 @@ from sqlalchemy_declarative_extensions.alembic.base import (
     register_operation_dispatcher,
     register_renderer_dispatcher,
     register_rewriter_dispatcher,
+    render_execute,
+    render_str,
 )
 from sqlalchemy_declarative_extensions.schema.base import Schemas
 from sqlalchemy_declarative_extensions.schema.compare import (
@@ -16,6 +18,7 @@ from sqlalchemy_declarative_extensions.schema.compare import (
     DropSchemaOp,
     SchemaOp,
 )
+from sqlalchemy_declarative_extensions.sql import raw_sql
 
 
 def compare_schemas(autogen_context: AutogenContext, upgrade_ops, _):
@@ -42,15 +45,17 @@ def render_schema(autogen_context: AutogenContext, op: SchemaOp):
         )
 
     return [
-        f'op.execute({command.__class__.__name__}("{command.element}"))'
+        f"op.execute({command.__class__.__name__}({render_str(command.element)}))"
         if isinstance(command, (CreateSchema, DropSchema))
-        else f'op.execute("""{command}""")'
+        else render_execute(str(command))
         for command in statements
     ]
 
 
 def schema_operation(operations, operation: SchemaOp):
     for command in operation.to_sql():
+        if isinstance(command, str):
+            command = raw_sql(command)
         operations.execute(command)
 
 

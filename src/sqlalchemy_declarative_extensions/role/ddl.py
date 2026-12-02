@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from sqlalchemy import MetaData, text
+from sqlalchemy import MetaData
 from sqlalchemy.engine import Connection
 
 from sqlalchemy_declarative_extensions import Roles
 from sqlalchemy_declarative_extensions.role.compare import compare_roles
-from sqlalchemy_declarative_extensions.sql import match_name
+from sqlalchemy_declarative_extensions.sql import match_name, raw_sql
 
 
 def role_ddl(roles: Roles, role_filter: list[str] | None = None):
@@ -18,8 +18,8 @@ def role_ddl(roles: Roles, role_filter: list[str] | None = None):
             statements = op.to_sql(raw=True)
             if isinstance(statements, list):
                 for statement in statements:
-                    connection.execute(text(statement))
+                    connection.execute(raw_sql(statement))
             else:
-                connection.execute(text(statements))
+                connection.execute(raw_sql(statements))
 
     return receive_after_create

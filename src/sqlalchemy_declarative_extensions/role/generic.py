@@ -115,9 +115,27 @@ class Env:
                 return os.environ.get(self.name, self.default)
             return os.environ[self.name]
 
+        name = _render_python_str(self.name)
         if self.default is not None:
-            return f'{{os.environ.get("{self.name}", "{self.default}")}}'
-        return f'{{os.environ["{self.name}"]}}'
+            default = _render_python_str(self.default)
+            value = f"os.environ.get({name}, {default})"
+        else:
+            value = f"os.environ[{name}]"
+
+        # Rendered inside a SQL string literal, so embedded quotes must be doubled.
+        return f"""{{{value}.replace("'", "''")}}"""
+
+
+def _render_python_str(value: str) -> str:
+    """Render `value` as a Python expression for use inside an f-string field.
+
+    Before Python 3.12 an f-string expression cannot contain a backslash, nor the
+    quote character of the enclosing string, so values which would need either
+    are rendered through `bytes.fromhex` instead.
+    """
+    if value.isprintable() and '"' not in value and "\\" not in value:
+        return f'"{value}"'
+    return f"bytes.fromhex('{value.encode().hex()}').decode()"
 
 
 def by_name(r: Role | str) -> str:
