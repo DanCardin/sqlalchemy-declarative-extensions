@@ -11,6 +11,8 @@ from __future__ import annotations
 import re
 from typing import Dict, Mapping, Sequence, Tuple, Union
 
+from sqlalchemy_declarative_extensions.sql import quote_literal
+
 ConfigValue = Union[str, int, float, Sequence[str]]
 NormalizedConfig = Dict[str, Union[str, Tuple[str, ...]]]
 
@@ -69,38 +71,44 @@ def normalize_config(
 
 
 def _normalize_list_value(name: str, value: ConfigValue) -> tuple[str, ...]:
-    if isinstance(value, (list, tuple)):
-        if not value:
+    match value:
+        case []:
             raise ValueError(
                 f'`{name}` requires at least one element; use [""] for empty.'
             )
-        for element in value:
-            if not isinstance(element, str):
-                raise TypeError(f"`{name}` elements must be strings, got {element!r}.")
-        return tuple(value)
-
-    if isinstance(value, str) and "," in value:
-        raise ValueError(
-            f"`{name}` takes a list of elements, and a string is always one element, "
-            f'so {value!r} is rejected: use e.g. ["pg_catalog", "pg_temp"].'
-        )
-    return (_normalize_scalar_value(name, value),)
+        case [*elements]:
+            for element in elements:
+                if not isinstance(element, str):
+                    raise TypeError(
+                        f"`{name}` elements must be strings, got {element!r}."
+                    )
+            return tuple(elements)
+        case str() if "," in value:
+            raise ValueError(
+                f"`{name}` takes a list of elements, and a string is always one "
+                f'element, so {value!r} is rejected: use e.g. ["pg_catalog", "pg_temp"].'
+            )
+        case _:
+            return (_normalize_scalar_value(name, value),)
 
 
 def _normalize_scalar_value(name: str, value: object) -> str:
-    if isinstance(value, (list, tuple)):
-        if len(value) != 1:
+    match value:
+        case [element]:
+            value = element
+        case [*_]:
             raise ValueError(f"`{name}` takes a single value, got {value!r}.")
-        value = value[0]
 
-    if isinstance(value, str):
-        return value
-    if isinstance(value, (int, float)) and not isinstance(value, bool):
-        return str(value)
-    raise TypeError(
-        f"`{name}` takes a string or a number (or a list of strings for list-valued "
-        f"settings), got {value!r}."
-    )
+    match value:
+        case str():
+            return value
+        case int() | float() if not isinstance(value, bool):
+            return str(value)
+        case _:
+            raise TypeError(
+                f"`{name}` takes a string or a number (or a list of strings for "
+                f"list-valued settings), got {value!r}."
+            )
 
 
 def config_to_sql(config: Mapping[str, ConfigValue] | None) -> list[str]:
@@ -115,14 +123,9 @@ def config_to_sql(config: Mapping[str, ConfigValue] | None) -> list[str]:
             raise ValueError(f"Invalid configuration parameter name: {name!r}")
 
         elements = (value,) if isinstance(value, str) else value
-        rendered = ", ".join(_quote_literal(e) for e in elements)
+        rendered = ", ".join(quote_literal(e) for e in elements)
         clauses.append(f"SET {name} = {rendered}")
     return clauses
-
-
-def _quote_literal(value: str) -> str:
-    escaped = value.replace("'", "''")
-    return f"'{escaped}'"
 
 
 def parse_proconfig(proconfig: Sequence[str] | None) -> NormalizedConfig | None:

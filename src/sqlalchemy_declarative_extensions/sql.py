@@ -103,3 +103,9 @@ def coerce_name(name: str | HasName):
 def quote_name(name: str) -> str:
     components = [f'"{component}"' for component in name.split(".")]
     return ".".join(components)
+
+
+def quote_literal(value: str) -> str:
+    """Quote `value` as a standard SQL string literal, doubling embedded quotes."""
+    escaped = value.replace("'", "''")
+    return f"'{escaped}'"
