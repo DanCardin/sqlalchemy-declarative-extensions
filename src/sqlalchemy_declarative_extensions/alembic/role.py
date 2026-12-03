@@ -7,6 +7,7 @@ from sqlalchemy_declarative_extensions.alembic.base import (
     register_operation_dispatcher,
     register_renderer_dispatcher,
     register_rewriter_dispatcher,
+    render_execute,
 )
 from sqlalchemy_declarative_extensions.role.compare import (
     CreateRoleOp,
@@ -15,6 +16,8 @@ from sqlalchemy_declarative_extensions.role.compare import (
     UpdateRoleOp,
     compare_roles,
 )
+from sqlalchemy_declarative_extensions.role.generic import Env
+from sqlalchemy_declarative_extensions.sql import raw_sql
 
 
 def _compare_roles(autogen_context: AutogenContext, upgrade_ops, _):
@@ -28,12 +31,15 @@ def _compare_roles(autogen_context: AutogenContext, upgrade_ops, _):
 
 
 def render_role(autogen_context: AutogenContext, op: CreateRoleOp):
-    is_dynamic = op.role.is_dynamic
-    if is_dynamic:
+    placeholders = []
+    if op.role.is_dynamic:
         autogen_context.imports.add("import os")
+        password = getattr(op.role, "password", None)
+        if isinstance(password, Env):
+            placeholders.append(password.resolve(raw=False))
 
     return [
-        f'op.execute({"f" if is_dynamic else ""}"""{command}""")'
+        render_execute(command, placeholders=placeholders)
         for command in op.to_sql(raw=False)
     ]
 
@@ -41,7 +47,7 @@ def render_role(autogen_context: AutogenContext, op: CreateRoleOp):
 def execute_op(operations, op):
     commands = op.to_sql()
     for command in commands:
-        operations.execute(command)
+        operations.execute(raw_sql(command))
 
 
 register_comparator_dispatcher(_compare_roles, target="schema")

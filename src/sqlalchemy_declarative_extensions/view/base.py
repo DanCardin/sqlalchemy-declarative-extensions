@@ -18,7 +18,7 @@ from typing import (
     overload,
 )
 
-from sqlalchemy import Index, MetaData, UniqueConstraint, text
+from sqlalchemy import Index, MetaData, UniqueConstraint
 from sqlalchemy.engine import Connection, Dialect
 from sqlalchemy.sql import Select
 from sqlalchemy.sql.compiler import IdentifierPreparer
@@ -27,7 +27,7 @@ from sqlalchemy.sql.naming import ConventionDict
 from sqlalchemy.sql.schema import DEFAULT_NAMING_CONVENTION
 from typing_extensions import Self
 
-from sqlalchemy_declarative_extensions.sql import qualify_name, quote_identifier
+from sqlalchemy_declarative_extensions.sql import qualify_name, quote_identifier, raw_sql
 from sqlalchemy_declarative_extensions.sqlalchemy import (
     HasMetaData,
     create_mapper,
@@ -242,7 +242,7 @@ class View:
                 try:
                     random_name = "v" + uuid.uuid4().hex
                     conn.execute(
-                        text(f"CREATE VIEW {random_name} AS {compiled_definition}")
+                        raw_sql(f"CREATE VIEW {random_name} AS {compiled_definition}")
                     )
                     view = get_view(conn, random_name)
                     definition1 = view.definition
@@ -254,7 +254,7 @@ class View:
 
                     # Re-generate the view, it **can** not produce the same text twice.
                     random_name = "v" + uuid.uuid4().hex
-                    conn.execute(text(f"CREATE VIEW {random_name} AS {definition1}"))
+                    conn.execute(raw_sql(f"CREATE VIEW {random_name} AS {definition1}"))
                     view = get_view(conn, random_name)
                     definition2 = view.definition
                     return escape_params(definition2)

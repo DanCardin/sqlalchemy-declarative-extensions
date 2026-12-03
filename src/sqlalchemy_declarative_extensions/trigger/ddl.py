@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-from sqlalchemy import MetaData, text
+from sqlalchemy import MetaData
 from sqlalchemy.engine import Connection
 
 from sqlalchemy_declarative_extensions import Triggers
-from sqlalchemy_declarative_extensions.sql import match_name
+from sqlalchemy_declarative_extensions.sql import match_name, raw_sql
 from sqlalchemy_declarative_extensions.trigger.compare import compare_triggers
 
 
@@ -16,6 +16,6 @@ def trigger_ddl(triggers: Triggers, trigger_filter: list[str] | None = None):
                 continue
 
             for command in op.to_sql(connection):
-                connection.execute(text(command))
+                connection.execute(raw_sql(command))
 
     return after_create

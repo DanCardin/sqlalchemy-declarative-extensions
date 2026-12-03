@@ -7,6 +7,7 @@ from sqlalchemy_declarative_extensions.alembic.base import (
     register_comparator_dispatcher,
     register_renderer_dispatcher,
     register_rewriter_dispatcher,
+    render_execute,
 )
 from sqlalchemy_declarative_extensions.grant import compare
 from sqlalchemy_declarative_extensions.grant.base import Grants
@@ -46,7 +47,7 @@ def compare_grants(autogen_context: AutogenContext, upgrade_ops: UpgradeOps, _):
 
 
 def render_grant(_, op: Operation):
-    return f'op.execute(sa.text("""{op.to_sql()}"""))'
+    return render_execute(op.to_sql().text)
 
 
 register_comparator_dispatcher(compare_grants, target="schema")

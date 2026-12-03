@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-from sqlalchemy import MetaData, text
+from sqlalchemy import MetaData
 from sqlalchemy.engine import Connection
 
 from sqlalchemy_declarative_extensions.database import Databases
 from sqlalchemy_declarative_extensions.database.compare import compare_databases
 from sqlalchemy_declarative_extensions.role.compare import UseRoleOp
-from sqlalchemy_declarative_extensions.sql import match_name
+from sqlalchemy_declarative_extensions.sql import match_name, raw_sql
 
 
 def database_ddl(databases: Databases, database_filter: list[str] | None = None):
@@ -19,6 +19,6 @@ def database_ddl(databases: Databases, database_filter: list[str] | None = None)
                 continue
 
             for statement in op.to_sql():
-                connection.execute(text(statement))
+                connection.execute(raw_sql(statement))
 
     return receive_after_create
