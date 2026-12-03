@@ -43,7 +43,7 @@ from sqlalchemy_declarative_extensions.dialects.postgresql.grant_type import (
     GrantOptions,
     GrantTypes,
 )
-from sqlalchemy_declarative_extensions.sql import split_schema
+from sqlalchemy_declarative_extensions.sql import quote_identifier, split_schema
 from sqlalchemy_declarative_extensions.typing import Protocol, runtime_checkable
 
 
@@ -190,9 +190,13 @@ class DefaultGrantStatement(Generic[G]):
         result.append("ALTER DEFAULT PRIVILEGES")
 
         if self.default_grant.target_role:
-            result.append(f'FOR ROLE "{self.default_grant.target_role}"')
+            result.append(
+                f"FOR ROLE {quote_identifier(self.default_grant.target_role)}"
+            )
 
-        schemas_str = ", ".join([f'"{t}"' for t in self.default_grant.in_schemas])
+        schemas_str = ", ".join(
+            [quote_identifier(t) for t in self.default_grant.in_schemas]
+        )
         result.append(f"IN SCHEMA {schemas_str}")
 
         result.append(_render_grant_or_revoke(self.grant))
@@ -343,16 +347,16 @@ def _render_grant_or_revoke(grant: Grant) -> str:
 
 def _render_to_or_from(grant: Grant) -> str:
     if grant.revoke_:
-        return f'FROM "{grant.target_role}"'
-    return f'TO "{grant.target_role}"'
+        return f"FROM {quote_identifier(grant.target_role)}"
+    return f"TO {quote_identifier(grant.target_role)}"
 
 
 def _quote_table_name(name: str):
     schema, name = split_schema(name)
 
     if schema:
-        return f'"{schema}"."{name}"'
-    return f'"{name}"'
+        return f"{quote_identifier(schema)}.{quote_identifier(name)}"
+    return quote_identifier(name)
 
 
 def _render_privilege(grant: Grant, grant_type: DefaultGrantTypes | GrantTypes) -> str:
