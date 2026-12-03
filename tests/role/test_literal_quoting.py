@@ -1,5 +1,4 @@
 import pytest
-import sqlalchemy.exc
 from pytest_mock_resources import create_postgres_fixture
 from pytest_mock_resources.credentials import Credentials
 from sqlalchemy import create_engine, text
@@ -42,7 +41,9 @@ def test_password_with_quote(pg):
     assert login(pg, "pw_quote", password) == "pw_quote"
 
     # Make sure the login above actually checked the password.
-    with pytest.raises(sqlalchemy.exc.OperationalError):
+    # Matched by message: after an in-process (pytester) example has run, the
+    # exception class can differ from the one imported by this module.
+    with pytest.raises(Exception, match="password authentication failed"):
         login(pg, "pw_quote", "wrong")
 
 
