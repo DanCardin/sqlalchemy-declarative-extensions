@@ -27,7 +27,7 @@ from sqlalchemy.sql.naming import ConventionDict
 from sqlalchemy.sql.schema import DEFAULT_NAMING_CONVENTION
 from typing_extensions import Self
 
-from sqlalchemy_declarative_extensions.sql import qualify_name, raw_sql
+from sqlalchemy_declarative_extensions.sql import qualify_name, quote_identifier, raw_sql
 from sqlalchemy_declarative_extensions.sqlalchemy import (
     HasMetaData,
     create_mapper,
@@ -437,13 +437,15 @@ class ViewIndex:
         return replace(instance, name=name)
 
     def create(self, on: View):
+        assert self.name
         on_name = qualify_name(on.schema, on.name, quote=True)
         unique = ""
         if self.unique:
             unique = " UNIQUE"
 
+        name = quote_identifier(self.name)
         columns = ", ".join(self.columns)
-        return f'CREATE{unique} INDEX "{self.name}" ON {on_name} ({columns});'
+        return f"CREATE{unique} INDEX {name} ON {on_name} ({columns});"
 
     def drop(self, on: View):
         assert self.name

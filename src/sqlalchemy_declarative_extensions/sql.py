@@ -13,7 +13,7 @@ from sqlalchemy_declarative_extensions.typing import Protocol, runtime_checkable
 def qualify_name(schema: str | None, name: str, quote=False) -> str:
     if not schema or schema == "public":
         if quote:
-            return f'"{name}"'
+            return quote_identifier(name)
         return name
 
     result = f"{schema}.{name}"
@@ -113,5 +113,17 @@ def coerce_name(name: str | HasName):
 
 
 def quote_name(name: str) -> str:
-    components = [f'"{component}"' for component in name.split(".")]
+    components = [quote_identifier(component) for component in name.split(".")]
     return ".".join(components)
+
+
+def quote_identifier(name: str) -> str:
+    """Quote `name` as a single SQL identifier, doubling embedded double quotes."""
+    escaped = name.replace('"', '""')
+    return f'"{escaped}"'
+
+
+def quote_literal(value: str) -> str:
+    """Quote `value` as a standard SQL string literal, doubling embedded quotes."""
+    escaped = value.replace("'", "''")
+    return f"'{escaped}'"
