@@ -126,6 +126,7 @@ pg_proc = table(
     column("proargtypes"),
     column("proallargtypes"),
     column("proargdefaults"),
+    column("proconfig"),
 )
 
 pg_language = table(
@@ -349,6 +350,7 @@ def get_procedures_query(version_info):
             pg_type.c.typname.label("return_type"),
             source.label("source"),
             pg_proc.c.prosecdef.label("security_definer"),
+            pg_proc.c.proconfig.label("config"),
             pg_proc.c.prokind.label("kind"),
             pg_proc.c.proargnames.label("arg_names"),
             pg_proc.c.proargmodes.label("arg_modes"),
@@ -379,6 +381,7 @@ def get_functions_query(version_info):
             pg_type.c.typname.label("base_return_type"),
             source.label("source"),
             pg_proc.c.prosecdef.label("security_definer"),
+            pg_proc.c.proconfig.label("config"),
             cast(pg_proc.c.proparallel, Text).label("parallel"),
             pg_proc.c.proisstrict.label("strict"),
             pg_proc.c.proleakproof.label("leakproof"),

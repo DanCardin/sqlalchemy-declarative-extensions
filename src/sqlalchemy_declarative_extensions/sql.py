@@ -109,3 +109,9 @@ def quote_identifier(name: str) -> str:
     """Quote `name` as a single SQL identifier, doubling embedded double quotes."""
     escaped = name.replace('"', '""')
     return f'"{escaped}"'
+
+
+def quote_literal(value: str) -> str:
+    """Quote `value` as a standard SQL string literal, doubling embedded quotes."""
+    escaped = value.replace("'", "''")
+    return f"'{escaped}'"
