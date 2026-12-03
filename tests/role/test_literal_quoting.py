@@ -64,8 +64,9 @@ def test_render_password_for_migration():
     literal = Role("pw", login=True, password="it's").to_sql_create(raw=False)
     assert "PASSWORD 'it''s'" in literal[0]
 
-    env = Role("pw", login=True, password=Env("PW")).to_sql_create(raw=False)
-    assert "PASSWORD '{os.environ[\"PW\"]}'" in env[0]
+    password = Env("PW")
+    env = Role("pw", login=True, password=password).to_sql_create(raw=False)
+    assert f"PASSWORD '{password.resolve(raw=False)}'" in env[0]
 
 
 def test_use_role_with_quote(pg):
