@@ -126,8 +126,9 @@ audit function above, and it is created once. Declaring two *different* function
 same qualified name is an error.
 
 `trigger_function` returns a PostgreSQL `Function` fixed to `RETURNS trigger LANGUAGE plpgsql`,
-and accepts neither `parameters` nor `returns`. A plain `Function` may be used in the
-same way when more control is needed.
+and accepts neither `parameters` nor `returns`. It accepts `security` and `config`, e.g.
+`config={"search_path": ["pg_catalog", "pg_temp"]}` for a `SECURITY DEFINER` trigger
+function. A plain `Function` may be used in the same way when more control is needed.
 
 ```{note}
 Trigger functions are collected when `register_sqlalchemy_events` is called, so call it
