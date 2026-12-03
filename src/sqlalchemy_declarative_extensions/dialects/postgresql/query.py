@@ -19,6 +19,9 @@ from sqlalchemy_declarative_extensions.dialects.postgresql.function import (
     FunctionSecurity,
     FunctionVolatility,
 )
+from sqlalchemy_declarative_extensions.dialects.postgresql.function_config import (
+    parse_proconfig,
+)
 from sqlalchemy_declarative_extensions.dialects.postgresql.procedure import (
     Procedure,
     ProcedureSecurity,
@@ -236,6 +239,7 @@ def get_procedures_postgresql(connection: Connection) -> Sequence[BaseProcedure]
                 if f.security_definer
                 else ProcedureSecurity.invoker
             ),
+            config=parse_proconfig(f.config),
         )
         procedures.append(procedure)
 
@@ -277,6 +281,7 @@ def get_functions_postgresql(connection: Connection) -> Sequence[BaseFunction]:
             strict=f.strict,
             leakproof=f.leakproof,
             returns=f.return_type_string or f.base_return_type,
+            config=parse_proconfig(f.config),
         )
         functions.append(function)
 

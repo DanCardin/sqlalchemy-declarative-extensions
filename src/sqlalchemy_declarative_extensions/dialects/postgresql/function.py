@@ -4,11 +4,16 @@ import enum
 import re
 import textwrap
 from dataclasses import dataclass, replace
-from typing import Any, List, Literal, Sequence, Tuple, cast
+from typing import Any, List, Literal, Mapping, Sequence, Tuple, cast
 
 from sqlalchemy import Column
 
 from sqlalchemy_declarative_extensions.dialects.from_string import FromStrings
+from sqlalchemy_declarative_extensions.dialects.postgresql.function_config import (
+    ConfigValue,
+    config_to_sql,
+    normalize_config,
+)
 from sqlalchemy_declarative_extensions.function import base
 from sqlalchemy_declarative_extensions.sql import quote_name
 
@@ -70,10 +75,16 @@ class Function(base.Function):
     strict: bool = False
     leakproof: bool = False
 
+    #: Function-local configuration parameters, rendered as `SET name = value`.
+    #: Values are plain (unquoted): a string is a single value, and a list holds the
+    #: elements of list-valued settings, e.g. `{"search_path": ["pg_catalog", "pg_temp"]}`.
+    config: Mapping[str, ConfigValue] | None = None
+
     def __post_init__(self):
         self.security = FunctionSecurity.from_string(self.security)
         self.volatility = FunctionVolatility.from_string(self.volatility)
         self.parallel = FunctionParallel.from_string(self.parallel)
+        self.config = normalize_config(self.config)
 
     @property
     def _has_sqlbody(self) -> bool:
@@ -114,6 +125,8 @@ class Function(base.Function):
         if self.parallel != FunctionParallel.unsafe:
             components.append(f"PARALLEL {self.parallel.value}")
 
+        components.extend(config_to_sql(self.config))
+
         components.append(f"LANGUAGE {self.language}")
         if self._has_sqlbody:
             components.append(self.definition)
@@ -146,6 +159,16 @@ class Function(base.Function):
     def with_parallel(self, parallel: FunctionParallel | str):
         return replace(self, parallel=FunctionParallel.from_string(parallel))
 
+    def with_config(
+        self, config: Mapping[str, ConfigValue] | None = None, **settings: ConfigValue
+    ):
+        """Replace all of the function's configuration parameters (`SET name = value`).
+
+        Keyword settings take precedence over `config`. To add to the existing
+        settings instead, pass them along: `f.with_config(f.config, work_mem="64MB")`.
+        """
+        return replace(self, config={**(config or {}), **settings} or None)
+
     def normalize(self) -> Function:
         definition = textwrap.dedent(self.definition)
         if self._has_sqlbody:
@@ -170,6 +193,7 @@ class Function(base.Function):
             definition=definition,
             returns=returns,
             parameters=input_parameters,
+            config=normalize_config(self.config),
         )
 
 
@@ -371,8 +395,13 @@ def trigger_function(
     *,
     schema: str | None = None,
     security: FunctionSecurity = FunctionSecurity.invoker,
+    config: Mapping[str, ConfigValue] | None = None,
 ) -> Function:
-    """Create a plpgsql `Function` returning `trigger`, suitable for `Trigger(execute=...)`."""
+    """Create a plpgsql `Function` returning `trigger`, suitable for `Trigger(execute=...)`.
+
+    `security` and `config` behave as on `Function`, e.g. to pin the `search_path` of
+    a `SECURITY DEFINER` trigger function.
+    """
     return Function(
         name=name,
         definition=definition,
@@ -380,4 +409,5 @@ def trigger_function(
         security=security,
         returns="trigger",
         language="plpgsql",
+        config=config,
     )

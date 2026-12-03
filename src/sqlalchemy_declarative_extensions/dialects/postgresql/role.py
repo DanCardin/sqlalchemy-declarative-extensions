@@ -113,7 +113,7 @@ class Role(generic.Role):
         result = []
 
         if self.use_role:
-            result.append(f"""SET ROLE "{generic.quote_name(self.use_role)}";""")
+            result.append(f"SET ROLE {generic.quote_name(self.use_role)};")
 
         diff_options = postgres_render_role_options(diff, raw=raw)
         if diff_options:
@@ -134,7 +134,7 @@ class Role(generic.Role):
         return result
 
     def to_sql_drop(self, raw: bool = True) -> list[str]:
-        return [f'DROP ROLE "{self.name}";']
+        return [f"DROP ROLE {generic.quote_name(self.name)};"]
 
     def to_sql_use(self, undo: bool) -> list[str]:
         result = []
