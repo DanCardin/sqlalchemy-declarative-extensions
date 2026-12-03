@@ -275,15 +275,17 @@ def postgres_render_role_options(role: Role | RoleDiff, raw: bool = False) -> li
         segments.append(segment)
 
     if isinstance(role, Role) and role.password is not None:
+        password: str = (
+            role.password.resolve(raw=raw)
+            if isinstance(role.password, generic.Env)
+            else role.password
+        )
+
         if isinstance(role.password, generic.Env) and not raw:
-            # A placeholder for the alembic migration, filled in when it runs.
-            segment = f"PASSWORD '{role.password.resolve(raw=False)}'"
+            # An f-string placeholder for the alembic migration, filled in when it
+            # runs, so it must be kept verbatim rather than escaped here.
+            segment = f"PASSWORD '{password}'"
         else:
-            password = (
-                role.password.resolve(raw=raw)
-                if isinstance(role.password, generic.Env)
-                else role.password
-            )
             segment = f"PASSWORD {quote_literal(password)}"
         segments.append(segment)
 

@@ -58,6 +58,16 @@ def test_env_password_with_quote(pg, monkeypatch):
     assert login(pg, "pw_env_quote", password) == "pw_env_quote"
 
 
+def test_render_password_for_migration():
+    # Migrations render with raw=False: a literal password is escaped, an Env
+    # password is left as a placeholder that's filled in when the migration runs.
+    literal = Role("pw", login=True, password="it's").to_sql_create(raw=False)
+    assert "PASSWORD 'it''s'" in literal[0]
+
+    env = Role("pw", login=True, password=Env("PW")).to_sql_create(raw=False)
+    assert "PASSWORD '{os.environ[\"PW\"]}'" in env[0]
+
+
 def test_use_role_with_quote(pg):
     role = Role("o'brien")
 
