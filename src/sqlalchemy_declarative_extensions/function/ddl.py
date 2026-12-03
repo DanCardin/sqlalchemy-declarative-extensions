@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from sqlalchemy import MetaData, text
+from sqlalchemy import MetaData
 from sqlalchemy.engine import Connection
 
 from sqlalchemy_declarative_extensions import Functions
 from sqlalchemy_declarative_extensions.function.compare import compare_functions
-from sqlalchemy_declarative_extensions.sql import match_name
+from sqlalchemy_declarative_extensions.sql import match_name, raw_sql
 
 
 def function_ddl(functions: Functions, function_filter: list[str] | None = None):
@@ -17,6 +17,6 @@ def function_ddl(functions: Functions, function_filter: list[str] | None = None)
 
             commands = op.to_sql()
             for command in commands:
-                connection.execute(text(command))
+                connection.execute(raw_sql(command))
 
     return after_create

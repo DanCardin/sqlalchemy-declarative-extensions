@@ -11,6 +11,7 @@ from sqlalchemy_declarative_extensions.alembic.base import (
     register_operation_dispatcher,
     register_renderer_dispatcher,
     register_rewriter_dispatcher,
+    render_execute,
 )
 from sqlalchemy_declarative_extensions.row.base import Rows
 from sqlalchemy_declarative_extensions.row.compare import (
@@ -42,11 +43,17 @@ def render_row(
 
     result = []
     for query in op.render(metadata):
-        query_str = query.compile(
-            dialect=conn.dialect,
-            compile_kwargs={"literal_binds": True},
+        query_str = str(
+            query.compile(
+                dialect=conn.dialect,
+                compile_kwargs={"literal_binds": True},
+            )
         )
-        result.append(f'op.execute("""{query_str}""")')
+        if conn.dialect.paramstyle in ("format", "pyformat"):
+            # Literal values are compiled with `%` doubled for the driver, but the
+            # rendered statement is escaped again when the migration executes it.
+            query_str = query_str.replace("%%", "%")
+        result.append(render_execute(query_str))
     return result
 
 

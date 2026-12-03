@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from sqlalchemy import MetaData, text
+from sqlalchemy import MetaData
 from sqlalchemy.engine import Connection
 
 from sqlalchemy_declarative_extensions import Procedures
 from sqlalchemy_declarative_extensions.procedure.compare import compare_procedures
-from sqlalchemy_declarative_extensions.sql import match_name
+from sqlalchemy_declarative_extensions.sql import match_name, raw_sql
 
 
 def procedure_ddl(procedures: Procedures, procedure_filter: list[str] | None = None):
@@ -17,6 +17,6 @@ def procedure_ddl(procedures: Procedures, procedure_filter: list[str] | None = N
 
             commands = op.to_sql()
             for command in commands:
-                connection.execute(text(command))
+                connection.execute(raw_sql(command))
 
     return after_create

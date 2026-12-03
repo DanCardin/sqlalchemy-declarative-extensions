@@ -312,8 +312,11 @@ def set_context_values(connectable, **values):
         if value is None:
             continue
 
-        statement = f"SET LOCAL audit.{name} = '{value}'"
-        connectable.execute(text(statement))
+        # Equivalent to `SET LOCAL`, but accepts bind parameters.
+        statement = text("SELECT set_config(:name, :value, true)").bindparams(
+            name=f"audit.{name}", value=str(value)
+        )
+        connectable.execute(statement)
 
 
 __all__ = [
