@@ -4,6 +4,7 @@ from pytest_mock_resources import (
     create_sqlite_fixture,
 )
 from sqlalchemy import Column, types
+from sqlalchemy.orm import Session
 
 from sqlalchemy_declarative_extensions import (
     Row,
@@ -14,6 +15,7 @@ from sqlalchemy_declarative_extensions import (
 )
 from sqlalchemy_declarative_extensions.sqlalchemy import declarative_base, select
 from tests import skip_sqlalchemy13
+from tests.mssql import create_mssql_fixture
 
 _Base = declarative_base()
 
@@ -33,7 +35,7 @@ class Base(_Base):  # type: ignore
 class Foo(Base):
     __tablename__ = "foo"
 
-    id = Column(types.Integer(), primary_key=True)
+    id = Column(types.Integer(), primary_key=True, autoincrement=False)
 
 
 foo_table = Foo.__table__
@@ -62,6 +64,7 @@ pg = create_postgres_fixture(
 )
 sqlite = create_sqlite_fixture(scope="function", session=True)
 mysql = create_mysql_fixture(scope="function", session=True)
+mssql_engine = create_mssql_fixture()
 
 
 @skip_sqlalchemy13
@@ -72,6 +75,12 @@ def test_create_view_postgresql(pg):
 @skip_sqlalchemy13
 def test_create_view_mysql(mysql):
     run_test(mysql)
+
+
+@skip_sqlalchemy13
+def test_create_view_mssql(mssql_engine):
+    with Session(mssql_engine) as session:
+        run_test(session)
 
 
 @skip_sqlalchemy13

@@ -268,21 +268,21 @@ class View:
             except ImportError:  # pragma: no cover
                 raise ImportError("View autogeneration requires the 'parse' extra.")
 
-            dialect_name_map = {"postgresql": "postgres"}
+            dialect_name_map = {"postgresql": "postgres", "mssql": "tsql"}
             dialect_name = dialect_name_map.get(dialect.name, dialect.name)
 
             # aiosqlite, pmrsqlite, etc
             if "sqlite" in dialect_name:
                 dialect_name = "sqlite"
 
-            return (
-                escape_params(
-                    normalize(
-                        sqlglot.parse_one(compiled_definition, read=dialect_name)
-                    ).sql(dialect_name)
-                )
-                + ";"
-            )
+            expression = sqlglot.parse_one(compiled_definition, read=dialect_name)
+
+            if dialect_name == "tsql":
+                # SQL Server stores view text verbatim, so `[x]` and `x` would otherwise differ.
+                for identifier in expression.find_all(sqlglot.exp.Identifier):
+                    identifier.set("quoted", True)
+
+            return escape_params(normalize(expression).sql(dialect_name)) + ";"
 
     def render_constraints(self, *, create):
         if not self.constraints:

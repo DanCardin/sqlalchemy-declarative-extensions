@@ -26,6 +26,7 @@ def dialect_dispatch(
     sqlite: Callable[Concatenate[Connection, P], T] | None = None,
     mysql: Callable[Concatenate[Connection, P], T] | None = None,
     snowflake: Callable[Concatenate[Connection, P], T] | None = None,
+    mssql: Callable[Concatenate[Connection, P], T] | None = None,
     default: Callable[Concatenate[Connection, P], T] | None = None,
 ) -> Callable[Concatenate[Connection, P], T]:
     dispatchers = {
@@ -33,6 +34,7 @@ def dialect_dispatch(
         "sqlite": sqlite,
         "mysql": mysql,
         "snowflake": snowflake,
+        "mssql": mssql,
     }
 
     def dispatch(connection: Connection, *args: P.args, **kwargs: P.kwargs) -> T:
