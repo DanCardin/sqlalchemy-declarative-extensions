@@ -11,7 +11,7 @@ import pydantic
 
 assert pydantic
 
-pytest_plugins = "pytester"
+pytest_plugins = ["pytester", "tests.mssql"]
 
 
 def pytest_sessionstart(session):

@@ -4,6 +4,7 @@
 
 ### 0.19.0
 
+- feat: Add SQL Server (mssql) support for views.
 - feat: Accept a `Function` as a trigger's `execute`, creating it alongside the trigger.
 
 ## 0.18

@@ -53,6 +53,7 @@ dev = [
     "sqlalchemy[mypy] >= 1.4",
     "psycopg[binary]",
     "psycopg2-binary",
+    "pymssql >= 2.3",
 
     # snowflake (fakesnow>=0.12 requires python 3.11+)
     "fakesnow >= 0.9.21; python_version >= '3.11'",

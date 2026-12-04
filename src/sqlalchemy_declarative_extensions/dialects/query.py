@@ -7,6 +7,7 @@ from sqlalchemy import func
 from sqlalchemy.engine import Connection
 
 from sqlalchemy_declarative_extensions.dialects import mysql, postgresql, snowflake
+from sqlalchemy_declarative_extensions.dialects.mssql.query import get_views_mssql
 from sqlalchemy_declarative_extensions.dialects.mysql.query import (
     check_schema_exists_mysql,
     get_functions_mysql,
@@ -113,6 +114,7 @@ get_views = dialect_dispatch(
     sqlite=get_views_sqlite,
     mysql=get_views_mysql,
     snowflake=get_views_snowflake,
+    mssql=get_views_mssql,
 )
 
 get_view_cls = dialect_dispatch(

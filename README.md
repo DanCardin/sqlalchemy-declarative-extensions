@@ -21,19 +21,19 @@ The primary function(s) of this library include:
 
 Object support includes:
 
-|                | Postgres | MySQL | SQLite | Snowflake |
-| -------------- | -------- | ----- | ------ | --------- |
-| Schemas        | ✓        | N/A   | ✓      | ✓         |
-| Views          | ✓        | ✓     | ✓      | ✓         |
-| Roles          | ✓        |       | N/A    | ✓         |
-| Grants         | ✓        |       | N/A    |           |
-| Default Grants | ✓        |       | N/A    |           |
-| Functions      | ✓        | ✓     |        |           |
-| Procedures     | ✓        | ✓     |        |           |
-| Triggers       | ✓        | ✓     |        |           |
-| Databases      | ✓        |       | N/A    | ✓         |
-| Rows (data)    | ✓        | ✓     | ✓      | ✓         |
-| "Audit Tables" | ✓        |       |        |           |
+|                | Postgres | MySQL | SQLite | Snowflake | SQL Server |
+| -------------- | -------- | ----- | ------ | --------- | ---------- |
+| Schemas        | ✓        | N/A   | ✓      | ✓         |            |
+| Views          | ✓        | ✓     | ✓      | ✓         | ✓          |
+| Roles          | ✓        |       | N/A    | ✓         |            |
+| Grants         | ✓        |       | N/A    |           |            |
+| Default Grants | ✓        |       | N/A    |           |            |
+| Functions      | ✓        | ✓     |        |           |            |
+| Procedures     | ✓        | ✓     |        |           |            |
+| Triggers       | ✓        | ✓     |        |           |            |
+| Databases      | ✓        |       | N/A    | ✓         |            |
+| Rows (data)    | ✓        | ✓     | ✓      | ✓         | ✓          |
+| "Audit Tables" | ✓        |       |        |           |            |
 
 Notes:
 
