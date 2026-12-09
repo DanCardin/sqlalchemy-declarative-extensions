@@ -27,6 +27,7 @@ from sqlalchemy_declarative_extensions.dialects.postgresql.procedure import (
     ProcedureSecurity,
 )
 from sqlalchemy_declarative_extensions.dialects.postgresql.role import Role
+from sqlalchemy_declarative_extensions.dialects.postgresql.schema import context_value
 from sqlalchemy_declarative_extensions.dialects.postgresql.trigger import (
     Trigger,
     TriggerEvents,
@@ -40,6 +41,7 @@ from sqlalchemy_declarative_extensions.dialects.postgresql.view import (
 from sqlalchemy_declarative_extensions.view.base import ViewIndex
 
 __all__ = [
+    "context_value",
     "DefaultGrant",
     "DefaultGrant",
     "DefaultGrantStatement",

@@ -41,9 +41,8 @@ annotated in order to enable auditing.
 This should automatically register:
 
 - A new table with the (default) name of: `{table}_audit`.
-- A set of functions which insert data into the audit table
-- A set of triggers which automatically execute when insert/update/delete occur
-  on the source table.
+- A set of triggers/functions which automatically execute when insert/update/delete occur
+  on the source table, and insert data into the audit table.
 
 Now imagine some code which makes alterations to the data in the table:
 
@@ -131,3 +130,11 @@ metadata = MetaData(
 
 Note the `audit_table` option is slightly different. We default to using the
 fully qualified name of the table (i.e. including the schema).
+
+## MySQL
+
+Audit tables work the same on MySQL, with one difference to be aware of: context
+values (`set_context_values`) are stored in MySQL session variables
+(`@audit_<name>`), which, unlike PostgreSQL's transaction-local settings, outlive
+the transaction. Passing `None` therefore explicitly resets the variable, rather
+than being skipped, so stale values are not recorded on a pooled connection.

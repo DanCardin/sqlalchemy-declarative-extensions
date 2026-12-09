@@ -49,6 +49,10 @@ class Function:
     def qualified_name(self):
         return qualify_name(self.schema, self.name)
 
+    def resolve(self, dialect_name: str) -> Function | None:
+        """Return the concrete function for the dialect, or `None` to omit it."""
+        return self
+
     def normalize(self) -> Self:
         raise NotImplementedError()  # pragma: no cover
 

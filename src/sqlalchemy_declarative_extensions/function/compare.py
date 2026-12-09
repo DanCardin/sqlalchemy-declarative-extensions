@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Union
 
 from sqlalchemy.engine import Connection
@@ -50,6 +50,14 @@ Operation = Union[CreateFunctionOp, UpdateFunctionOp, DropFunctionOp]
 
 def compare_functions(connection: Connection, functions: Functions) -> list[Operation]:
     result: list[Operation] = []
+
+    dialect_name = connection.dialect.name
+    functions = replace(
+        functions,
+        functions=[
+            r for f in functions.functions if (r := f.resolve(dialect_name)) is not None
+        ],
+    )
 
     functions_by_name = {f.qualified_name: f for f in functions.functions}
     expected_function_names = set(functions_by_name)

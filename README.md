@@ -28,12 +28,12 @@ Object support includes:
 | Roles          | ✓        |       | N/A    | ✓         |
 | Grants         | ✓        |       | N/A    |           |
 | Default Grants | ✓        |       | N/A    |           |
-| Functions      | ✓        | ✓     |        |           |
-| Procedures     | ✓        | ✓     |        |           |
-| Triggers       | ✓        | ✓     |        |           |
+| Functions      | ✓        | ✓     | N/A    |           |
+| Procedures     | ✓        | ✓     | N/A    |           |
+| Triggers       | ✓        | ✓     |        | N/A       |
 | Databases      | ✓        |       | N/A    | ✓         |
 | Rows (data)    | ✓        | ✓     | ✓      | ✓         |
-| "Audit Tables" | ✓        |       |        |           |
+| "Audit Tables" | ✓        | ✓     |        |           |
 
 Notes:
 
