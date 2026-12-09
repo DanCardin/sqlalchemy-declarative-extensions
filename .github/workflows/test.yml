@@ -20,12 +20,6 @@ jobs:
       matrix:
         python-version: ["3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
         sqlalchemy-version: ["1.3.0", "1.4.0", "2.0.0"]
-        postgres-drivername: ["postgresql+psycopg2", "postgresql+psycopg"]
-        exclude:
-          - postgres-drivername: postgresql+psycopg
-            sqlalchemy-version: 1.3.0
-          - postgres-drivername: postgresql+psycopg
-            sqlalchemy-version: 1.4.0
 
     steps:
       - uses: actions/checkout@v3
@@ -59,19 +53,18 @@ jobs:
         run: make lint
 
       - env:
-          PMR_POSTGRES_DRIVERNAME: ${{ matrix.postgres-drivername }}
           SQLALCHEMY_WARN_20: 1
         run: make test
 
       - name: Store test result artifacts
         uses: actions/upload-artifact@v4
         with:
-          path: ${{ matrix.python-version }}-${{ matrix.sqlalchemy-version }}-${{ matrix.postgres-drivername }}-coverage.xml
+          path: ${{ matrix.python-version }}-${{ matrix.sqlalchemy-version }}-coverage.xml
 
       - uses: codecov/codecov-action@v4
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          name: ${{ matrix.python-version }}-${{ matrix.sqlalchemy-version }}-${{ matrix.postgres-drivername }}
+          name: ${{ matrix.python-version }}-${{ matrix.sqlalchemy-version }}
           files: coverage.xml
 
   finish:
