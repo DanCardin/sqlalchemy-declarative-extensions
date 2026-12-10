@@ -77,6 +77,13 @@ triggers_query = select(
     triggers.c.action_statement.label("statement"),
 ).where(triggers.c.trigger_schema == bindparam("schema"))
 
+# Schemas MySQL manages itself, which must never be considered for creation/removal.
+system_schemas = ("information_schema", "mysql", "performance_schema", "sys")
+
+schemata_query = select(schemata.c.schema_name).where(
+    schemata.c.schema_name.notin_(system_schemas)
+)
+
 schema_exists_query = select(schemata).where(
     schemata.c.schema_name == bindparam("schema")
 )

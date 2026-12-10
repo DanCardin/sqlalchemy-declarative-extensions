@@ -4,6 +4,7 @@ from collections.abc import Iterable, Sequence
 
 from sqlalchemy.engine import Connection
 
+from sqlalchemy_declarative_extensions.database.base import Database
 from sqlalchemy_declarative_extensions.dialects.mysql.function import (
     Function,
     FunctionDataAccess,
@@ -17,6 +18,7 @@ from sqlalchemy_declarative_extensions.dialects.mysql.schema import (
     functions_query,
     procedures_query,
     schema_exists_query,
+    schemata_query,
     triggers_query,
     views_query,
 )
@@ -27,8 +29,32 @@ from sqlalchemy_declarative_extensions.dialects.mysql.trigger import (
 )
 from sqlalchemy_declarative_extensions.function import Function as BaseFunction
 from sqlalchemy_declarative_extensions.procedure import Procedure as BaseProcedure
+from sqlalchemy_declarative_extensions.schema.base import Schema
 from sqlalchemy_declarative_extensions.sql import filter_ignored
 from sqlalchemy_declarative_extensions.view.base import View
+
+
+def _get_schema_names_mysql(connection: Connection) -> list[str]:
+    """Return the names of the user-managed schemas, excluding the connected one.
+
+    The connected database is excluded so that it is never considered for removal.
+    """
+    current_database = connection.engine.url.database
+    return [
+        name
+        for name, *_ in connection.execute(schemata_query).fetchall()
+        if name != current_database
+    ]
+
+
+def get_schemas_mysql(connection: Connection):
+    """Get the schemas, which in MySQL are synonymous with databases."""
+    return {name: Schema(name) for name in _get_schema_names_mysql(connection)}
+
+
+def get_databases_mysql(connection: Connection):
+    """Get the databases, which in MySQL are synonymous with schemas."""
+    return {name: Database(name) for name in _get_schema_names_mysql(connection)}
 
 
 def get_views_mysql(
