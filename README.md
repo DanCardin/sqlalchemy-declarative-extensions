@@ -23,20 +23,23 @@ Object support includes:
 
 |                | Postgres | MySQL | SQLite | Snowflake |
 | -------------- | -------- | ----- | ------ | --------- |
-| Schemas        | ✓        | N/A   | ✓      | ✓         |
-| Views          | ✓        | ✓     | ✓      | ✓         |
+| Databases      | ✓        | ✓     | N/A    | ✓         |
+| Schemas        | ✓        | ✓     | ✓      | ✓         |
 | Roles          | ✓        |       | N/A    | ✓         |
 | Grants         | ✓        |       | N/A    |           |
 | Default Grants | ✓        |       | N/A    |           |
+| Views          | ✓        | ✓     | ✓      | ✓         |
 | Functions      | ✓        | ✓     | N/A    |           |
 | Procedures     | ✓        | ✓     | N/A    |           |
 | Triggers       | ✓        | ✓     |        | N/A       |
-| Databases      | ✓        |       | N/A    | ✓         |
 | Rows (data)    | ✓        | ✓     | ✓      | ✓         |
 | "Audit Tables" | ✓        | ✓     |        |           |
 
 Notes:
 
+- In MySQL, "schema" and "database" are synonyms for the same thing, so both
+  features are supported through the same underlying introspection. The connected
+  database and MySQL's own system schemas are never considered for removal.
 - "Row" is implemented with pure SQLAlchemy concepts, so should work for any
   dialect that you can use SQLAlchemy to connect to.
 - "Audit Tables" are a higher-level set of functions/triggers which record data

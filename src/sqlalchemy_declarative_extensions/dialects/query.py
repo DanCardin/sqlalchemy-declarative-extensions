@@ -9,8 +9,10 @@ from sqlalchemy.engine import Connection
 from sqlalchemy_declarative_extensions.dialects import mysql, postgresql, snowflake
 from sqlalchemy_declarative_extensions.dialects.mysql.query import (
     check_schema_exists_mysql,
+    get_databases_mysql,
     get_functions_mysql,
     get_procedures_mysql,
+    get_schemas_mysql,
     get_triggers_mysql,
     get_views_mysql,
 )
@@ -61,6 +63,7 @@ def get_cls(t: type[T], _: type[A]) -> Callable[[Connection], type[A]]:
 get_schemas = dialect_dispatch(
     postgresql=get_schemas_postgresql,
     sqlite=get_schemas_sqlite,
+    mysql=get_schemas_mysql,
     snowflake=get_schemas_snowflake,
 )
 
@@ -82,6 +85,7 @@ get_objects = dialect_dispatch(
 
 get_databases = dialect_dispatch(
     postgresql=get_databases_postgresql,
+    mysql=get_databases_mysql,
     snowflake=get_databases_snowflake,
 )
 
@@ -106,6 +110,7 @@ get_role_cls = dialect_dispatch(
     postgresql=get_cls(postgresql.Role, Role),
     snowflake=get_cls(snowflake.Role, Role),
     sqlite=get_cls(Role, Role),
+    mysql=get_cls(Role, Role),
 )
 
 get_views = dialect_dispatch(

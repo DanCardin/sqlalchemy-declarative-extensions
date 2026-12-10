@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20
+
+### 0.20.0
+
+- feat: Implement dialect agnostic audit functionality.
+- feat: Support MySQL `Schemas`/`Databases` as the same construct (given they're synonymous in MySQL).
+
 ## 0.19
 
 ### 0.19.0
