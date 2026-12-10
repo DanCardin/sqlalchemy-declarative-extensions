@@ -1,7 +1,16 @@
-from sqlalchemy import bindparam, column, table
+from sqlalchemy import Column, bindparam, column, table
 from sqlalchemy.sql import func, text
 
 from sqlalchemy_declarative_extensions.sqlalchemy import select
+
+
+def quote(name: str) -> str:
+    return "`" + name.replace("`", "``") + "`"
+
+
+def context_value(column: Column) -> str:
+    return f"@{column.name}"
+
 
 views = table(
     "views",

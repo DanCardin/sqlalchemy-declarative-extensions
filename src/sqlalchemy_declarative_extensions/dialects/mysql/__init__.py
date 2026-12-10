@@ -7,6 +7,7 @@ from sqlalchemy_declarative_extensions.dialects.mysql.procedure import (
     Procedure,
     ProcedureSecurity,
 )
+from sqlalchemy_declarative_extensions.dialects.mysql.schema import context_value, quote
 from sqlalchemy_declarative_extensions.dialects.mysql.trigger import (
     Trigger,
     TriggerEvents,
@@ -16,11 +17,13 @@ from sqlalchemy_declarative_extensions.dialects.mysql.trigger import (
 )
 
 __all__ = [
+    "context_value",
     "Function",
     "FunctionDataAccess",
     "FunctionSecurity",
     "Procedure",
     "ProcedureSecurity",
+    "quote",
     "Trigger",
     "TriggerEvents",
     "TriggerOrder",

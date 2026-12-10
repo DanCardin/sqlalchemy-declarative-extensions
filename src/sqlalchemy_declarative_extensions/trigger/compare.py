@@ -51,7 +51,9 @@ Operation = Union[CreateTriggerOp, UpdateTriggerOp, DropTriggerOp]
 def compare_triggers(connection: Connection, triggers: Triggers) -> list[Operation]:
     result: list[Operation] = []
 
-    triggers = replace(triggers, triggers=[t.normalize() for t in triggers])
+    dialect_name = connection.dialect.name
+    resolved = [r for t in triggers if (r := t.resolve(dialect_name)) is not None]
+    triggers = replace(triggers, triggers=[t.normalize() for t in resolved])
     triggers_by_identity = {r.identity: r for r in triggers.triggers}
     expected_trigger_identities = set(triggers_by_identity)
 

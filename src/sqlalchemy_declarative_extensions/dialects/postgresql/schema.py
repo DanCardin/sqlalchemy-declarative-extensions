@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Collection
 
 from sqlalchemy import (
+    Column,
     String,
     Text,
     and_,
@@ -24,7 +25,15 @@ from sqlalchemy_declarative_extensions.sqlalchemy import select
 if TYPE_CHECKING:
     from sqlalchemy.sql.elements import BindParameter
 
+
 char = CHAR(1)
+
+
+def context_value(column: Column) -> str:
+    setting_name = column.name.replace("_", ".", 1)
+    missing_ok = str(column.nullable).lower()
+    type_name = column.type.compile()
+    return f"current_setting('{setting_name}', {missing_ok})::{type_name}"
 
 
 def char_literals(*literals: str) -> Collection[BindParameter]:

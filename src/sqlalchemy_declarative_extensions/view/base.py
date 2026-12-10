@@ -27,7 +27,11 @@ from sqlalchemy.sql.naming import ConventionDict
 from sqlalchemy.sql.schema import DEFAULT_NAMING_CONVENTION
 from typing_extensions import Self
 
-from sqlalchemy_declarative_extensions.sql import qualify_name, quote_identifier, raw_sql
+from sqlalchemy_declarative_extensions.sql import (
+    qualify_name,
+    quote_identifier,
+    raw_sql,
+)
 from sqlalchemy_declarative_extensions.sqlalchemy import (
     HasMetaData,
     create_mapper,

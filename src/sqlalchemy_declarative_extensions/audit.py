@@ -1,20 +1,24 @@
 from __future__ import annotations
 
+from dataclasses import dataclass, field
+from functools import partial
 from typing import Callable, TypeVar, cast
 
 from sqlalchemy import Column, MetaData, Table, text, types
+from sqlalchemy.orm import Session
 
 from sqlalchemy_declarative_extensions import (
     Function,
     register_function,
     register_trigger,
 )
-from sqlalchemy_declarative_extensions.dialects.postgresql.trigger import Trigger
+from sqlalchemy_declarative_extensions.dialects import mysql, postgresql
 from sqlalchemy_declarative_extensions.sql import (
     qualify_name,
     quote_identifier,
     quote_name,
 )
+from sqlalchemy_declarative_extensions.trigger.base import Trigger as BaseTrigger
 
 default_primary_key = Column(
     "audit_pk", types.Integer(), primary_key=True, autoincrement=True
@@ -102,22 +106,12 @@ def audit_table(
         ignore_columns=ignore_columns,
         context_columns=context_columns,
     )
-    create_audit_functions(
-        metadata,
-        table,
-        audit_table,
-        insert=insert,
-        update=update,
-        delete=delete,
-    )
-    create_audit_triggers(
-        table.metadata,
-        table,
-        audit_table,
-        insert=insert,
-        update=update,
-        delete=delete,
-    )
+    operations = _enabled_operations(insert, update, delete)
+    functions = _build_audit_functions(metadata, table, audit_table, operations)
+    for trigger in _build_audit_triggers(
+        metadata, table, audit_table, operations, functions
+    ):
+        register_trigger(metadata, trigger)
     return audit_table
 
 
@@ -172,25 +166,45 @@ def create_audit_table(
     )
 
 
-def create_audit_functions(
-    metadata: MetaData,
-    table: Table,
-    audit_table: Table,
-    insert: bool = True,
-    update: bool = True,
-    delete: bool = True,
-) -> list[Function]:
-    naming_convention = cast(
-        str,
-        metadata.naming_convention.get(
-            "audit_function", "%(schema)s_%(table_name)s_audit"
-        ),
-    )
-    function_name = naming_convention % {
-        "schema": table.schema or "public",
-        "table_name": table.name,
-    }
+@dataclass
+class AuditFunction(Function):
+    """Stub for the function backing an audit trigger.
 
+    Audit tables are declared before any connection (and so, dialect) is known, so
+    this stub only carries the name, and is resolved into a concrete function (or
+    nothing) once the dialect is.
+    """
+
+    resolver: Callable[[str], Function | None] = field(
+        kw_only=True, compare=False, repr=False
+    )
+
+    def resolve(self, dialect_name: str) -> Function | None:
+        return self.resolver(dialect_name)
+
+
+@dataclass
+class AuditTrigger(BaseTrigger):
+    """Stub for an audit trigger, resolved into a concrete trigger by dialect."""
+
+    resolver: Callable[[str], BaseTrigger | None] = field(
+        kw_only=True, compare=False, repr=False
+    )
+
+    def resolve(self, dialect_name: str) -> BaseTrigger | None:
+        return self.resolver(dialect_name)
+
+    def to_sql_create(self):
+        raise NotImplementedError(
+            f"Audit trigger '{self.name}' must be resolved for a dialect first."
+        )
+
+
+def _audit_elements(
+    audit_table: Table,
+    quote: Callable[[str], str],
+    context_value: Callable[[Column], str],
+) -> tuple[list[str], list[str], list[str]]:
     audit_columns = []
     old_elements = []
     new_elements = []
@@ -198,7 +212,7 @@ def create_audit_functions(
         if column.name == AUDIT_PK:
             continue
 
-        audit_columns.append(quote_identifier(column.name))
+        audit_columns.append(quote(column.name))
 
         if column.name in {
             AUDIT_PK,
@@ -209,49 +223,200 @@ def create_audit_functions(
             continue
 
         if column.info.get("context_column"):
-            setting_name = column.name.replace("_", ".", 1)
-            missing_ok = str(column.nullable).lower()
-            type_name = column.type.compile()
-            value = f"current_setting('{setting_name}', {missing_ok})::{type_name}"
-
+            value = context_value(column)
             old_elements.append(value)
             new_elements.append(value)
         else:
-            old_elements.append(f"OLD.{quote_identifier(column.name)}")
-            new_elements.append(f"NEW.{quote_identifier(column.name)}")
+            old_elements.append(f"OLD.{quote(column.name)}")
+            new_elements.append(f"NEW.{quote(column.name)}")
 
+    return audit_columns, old_elements, new_elements
+
+
+def _operation_elements(op: str, old_elements: list[str], new_elements: list[str]):
+    return ", ".join(old_elements if op == "DELETE" else new_elements)
+
+
+def _postgresql_function(
+    name: str, op: str, audit_table: Table, schema: str | None
+) -> Function:
+    audit_columns, old_elements, new_elements = _audit_elements(
+        audit_table, quote_identifier, postgresql.context_value
+    )
     audit_columns_str = ", ".join(audit_columns)
-    old_elements_str = ", ".join(old_elements)
-    new_elements_str = ", ".join(new_elements)
+    elements = _operation_elements(op, old_elements, new_elements)
 
-    ops = [
-        (insert, "INSERT", new_elements_str),
-        (update, "UPDATE", new_elements_str),
-        (delete, "DELETE", old_elements_str),
-    ]
-
-    functions = []
-    for enabled, op, elements in ops:
-        if not enabled:
-            continue
-
-        op_key = op[0]
-        function = Function(
-            "_".join([function_name, op.lower()]),
-            f"""
+    return Function(
+        name,
+        f"""
             BEGIN
             INSERT INTO {quote_name(audit_table.fullname)} ({audit_columns_str})
-            SELECT '{op_key}', now(), current_user, {elements};
+            SELECT '{op[0]}', now(), current_user, {elements};
             RETURN NULL;
             END
             """,
-            returns="TRIGGER",
-            language="plpgsql",
-            schema=audit_table.schema,
-        )
-        functions.append(function)
-        register_function(metadata, function)
+        returns="TRIGGER",
+        language="plpgsql",
+        schema=schema,
+    )
 
+
+def _resolve_function(
+    dialect_name: str, name: str, op: str, audit_table: Table, schema: str | None
+) -> Function | None:
+    if dialect_name == "postgresql":
+        return _postgresql_function(name, op, audit_table, schema)
+
+    if dialect_name == "mysql":
+        # MySQL triggers carry their body inline, so there is no backing function.
+        return None
+
+    raise NotImplementedError(f"Audit tables are not supported for '{dialect_name}'.")
+
+
+def _resolve_trigger(
+    dialect_name: str,
+    name: str,
+    op: str,
+    table: Table,
+    audit_table: Table,
+    function_qualified_name: str,
+) -> BaseTrigger:
+    if dialect_name == "postgresql":
+        return postgresql.Trigger.after(
+            op,
+            on=table.fullname,
+            execute=function_qualified_name,
+            name=name,
+        ).for_each_row()
+
+    if dialect_name == "mysql":
+        audit_columns, old_elements, new_elements = _audit_elements(
+            audit_table, mysql.quote, mysql.context_value
+        )
+        audit_columns_str = ", ".join(audit_columns)
+        elements = _operation_elements(op.upper(), old_elements, new_elements)
+        audit_table_name = ".".join(
+            mysql.quote(part) for part in audit_table.fullname.split(".")
+        )
+        body = (
+            f"INSERT INTO {audit_table_name} ({audit_columns_str})"  # noqa: S608
+            f" VALUES ('{op[0].upper()}', NOW(), CURRENT_USER(), {elements})"
+        )
+        return mysql.Trigger.after(op, on=table.fullname, execute=body, name=name)
+
+    raise NotImplementedError(f"Audit tables are not supported for '{dialect_name}'.")
+
+
+def _audit_function_name(metadata: MetaData, table: Table) -> str:
+    naming_convention = cast(
+        str,
+        metadata.naming_convention.get(
+            "audit_function", "%(schema)s_%(table_name)s_audit"
+        ),
+    )
+    return naming_convention % {
+        "schema": table.schema or "public",
+        "table_name": table.name,
+    }
+
+
+def _audit_trigger_name(metadata: MetaData, table: Table) -> str:
+    naming_convention = cast(
+        str,
+        metadata.naming_convention.get(
+            "audit_trigger", "%(schema)s_%(table_name)s_audit"
+        ),
+    )
+    return naming_convention % {
+        "schema": table.schema or "public",
+        "table_name": table.name,
+    }
+
+
+def _enabled_operations(insert: bool, update: bool, delete: bool) -> list[str]:
+    return [
+        op
+        for enabled, op in [(insert, "insert"), (update, "update"), (delete, "delete")]
+        if enabled
+    ]
+
+
+def _build_audit_functions(
+    metadata: MetaData,
+    table: Table,
+    audit_table: Table,
+    operations: list[str],
+) -> dict[str, AuditFunction]:
+    function_name = _audit_function_name(metadata, table)
+
+    functions = {}
+    for op in operations:
+        name = "_".join([function_name, op])
+        functions[op] = AuditFunction(
+            name,
+            "",
+            schema=audit_table.schema,
+            resolver=partial(
+                _resolve_function,
+                name=name,
+                op=op.upper(),
+                audit_table=audit_table,
+                schema=audit_table.schema,
+            ),
+        )
+    return functions
+
+
+def _build_audit_triggers(
+    metadata: MetaData,
+    table: Table,
+    audit_table: Table,
+    operations: list[str],
+    functions: dict[str, AuditFunction] | None = None,
+) -> list[AuditTrigger]:
+    trigger_name = _audit_trigger_name(metadata, table)
+    function_name = _audit_function_name(metadata, table)
+
+    triggers = []
+    for op in operations:
+        # Functions are created in the audit table's schema.
+        function_qualified_name = qualify_name(
+            audit_table.schema, "_".join([function_name, op])
+        )
+        name = "_".join([trigger_name, op])
+        triggers.append(
+            AuditTrigger(
+                name,
+                table.fullname,
+                functions[op] if functions else function_qualified_name,
+                resolver=partial(
+                    _resolve_trigger,
+                    name=name,
+                    op=op,
+                    table=table,
+                    audit_table=audit_table,
+                    function_qualified_name=function_qualified_name,
+                ),
+            )
+        )
+    return triggers
+
+
+def create_audit_functions(
+    metadata: MetaData,
+    table: Table,
+    audit_table: Table,
+    insert: bool = True,
+    update: bool = True,
+    delete: bool = True,
+) -> list[Function]:
+    operations = _enabled_operations(insert, update, delete)
+    functions: list[Function] = list(
+        _build_audit_functions(metadata, table, audit_table, operations).values()
+    )
+    for function in functions:
+        register_function(metadata, function)
     return functions
 
 
@@ -262,53 +427,36 @@ def create_audit_triggers(
     insert: bool = True,
     update: bool = True,
     delete: bool = True,
-) -> list[Trigger]:
-    naming_convention = cast(
-        str,
-        metadata.naming_convention.get(
-            "audit_trigger", "%(schema)s_%(table_name)s_audit"
-        ),
-    )
-    function_name = naming_convention % {
-        "schema": table.schema or "public",
-        "table_name": table.name,
-    }
-    trigger_name = naming_convention % {
-        "schema": table.schema or "public",
-        "table_name": table.name,
-    }
-
-    ops = [
-        (insert, "insert"),
-        (update, "update"),
-        (delete, "delete"),
+) -> list[BaseTrigger]:
+    operations = _enabled_operations(insert, update, delete)
+    triggers: list[BaseTrigger] = [
+        *_build_audit_triggers(metadata, table, audit_table, operations)
     ]
-
-    triggers = []
-    for enabled, op in ops:
-        if not enabled:
-            continue
-
-        # Use qualified function name (schema.function_name) for trigger execution
-        # Use audit_table.schema since functions are created in the audit table's schema
-        function_qualified_name = qualify_name(
-            audit_table.schema, "_".join([function_name, op])
-        )
-        trigger = Trigger.after(
-            op,
-            on=table.fullname,
-            execute=function_qualified_name,
-            name="_".join([trigger_name, op]),
-        ).for_each_row()
-        triggers.append(trigger)
+    for trigger in triggers:
         register_trigger(metadata, trigger)
-
     return triggers
 
 
 def set_context_values(connectable, **values):
-    """Set transaction-local context values, to be included on audit-tables."""
+    """Set transaction-local context values, to be included on audit-tables.
+
+    On MySQL, the values are session variables, which (unlike postgres) outlive the
+    transaction. As such, `None` explicitly resets the variable, rather than being skipped.
+    """
+    bind = connectable.get_bind() if isinstance(connectable, Session) else connectable
+    dialect_name = bind.dialect.name
+
     for name, value in values.items():
+        if dialect_name == "mysql":
+            if not name.isidentifier():
+                raise ValueError(f"Invalid context value name: '{name}'.")
+
+            statement = text(f"SET @audit_{name} = :value").bindparams(
+                value=None if value is None else str(value)
+            )
+            connectable.execute(statement)
+            continue
+
         if value is None:
             continue
 

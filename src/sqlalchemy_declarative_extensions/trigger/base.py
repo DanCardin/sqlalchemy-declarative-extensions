@@ -36,6 +36,10 @@ class Trigger(SchemaItem):
             return self.execute.qualified_name
         return self.execute
 
+    def resolve(self, dialect_name: str) -> Trigger | None:
+        """Return the concrete trigger for the dialect, or `None` to omit it."""
+        return self
+
     def normalize(self) -> Self:
         """Return the trigger with any `Function` replaced by its qualified name."""
         if isinstance(self.execute, Function):

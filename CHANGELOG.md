@@ -5,6 +5,7 @@
 ### 0.19.0
 
 - feat: Accept a `Function` as a trigger's `execute`, creating it alongside the trigger.
+- feat: Support audit tables for MySQL. The audit triggers and functions are now resolved per dialect when compared, rather than being PostgreSQL-specific at declaration time.
 
 ## 0.18
 
