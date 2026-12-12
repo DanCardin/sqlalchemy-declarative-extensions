@@ -10,6 +10,10 @@ from sqlalchemy_declarative_extensions.trigger.compare import (
 )
 
 
+def postgres_connection():
+    return Mock(**{"dialect.name": "postgresql"})
+
+
 def trigger(on: str, event: str = "insert"):
     return Trigger.after(event, on=on, execute="gimme").named("on_change")
 
@@ -21,7 +25,7 @@ def test_same_name_on_different_tables_matches_existing(monkeypatch):
         Mock(return_value=list(expected)),
     )
 
-    assert compare_triggers(Mock(), expected) == []
+    assert compare_triggers(postgres_connection(), expected) == []
 
 
 def test_same_name_on_different_table_is_created(monkeypatch):
@@ -33,7 +37,9 @@ def test_same_name_on_different_table_is_created(monkeypatch):
         Mock(return_value=[foo_trigger]),
     )
 
-    assert compare_triggers(Mock(), expected) == [CreateTriggerOp(bar_trigger)]
+    assert compare_triggers(postgres_connection(), expected) == [
+        CreateTriggerOp(bar_trigger)
+    ]
 
 
 def test_same_name_updates_only_trigger_on_matching_table(monkeypatch):
@@ -46,7 +52,7 @@ def test_same_name_updates_only_trigger_on_matching_table(monkeypatch):
         Mock(return_value=[foo_trigger, old_bar_trigger]),
     )
 
-    assert compare_triggers(Mock(), expected) == [
+    assert compare_triggers(postgres_connection(), expected) == [
         UpdateTriggerOp(old_bar_trigger, new_bar_trigger)
     ]
 
@@ -60,4 +66,6 @@ def test_same_name_drops_only_trigger_on_unspecified_table(monkeypatch):
         Mock(return_value=[foo_trigger, bar_trigger]),
     )
 
-    assert compare_triggers(Mock(), expected) == [DropTriggerOp(bar_trigger)]
+    assert compare_triggers(postgres_connection(), expected) == [
+        DropTriggerOp(bar_trigger)
+    ]

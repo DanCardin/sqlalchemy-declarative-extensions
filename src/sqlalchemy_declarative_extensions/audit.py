@@ -12,12 +12,13 @@ from sqlalchemy_declarative_extensions import (
     register_function,
     register_trigger,
 )
-from sqlalchemy_declarative_extensions.dialects import mysql, postgresql
+from sqlalchemy_declarative_extensions.dialects import mysql, postgresql, sqlite
 from sqlalchemy_declarative_extensions.sql import (
     qualify_name,
     quote_identifier,
     quote_name,
 )
+from sqlalchemy_declarative_extensions.sqlalchemy import get_dialect_name
 from sqlalchemy_declarative_extensions.trigger.base import Trigger as BaseTrigger
 
 default_primary_key = Column(
@@ -267,11 +268,39 @@ def _resolve_function(
     if dialect_name == "postgresql":
         return _postgresql_function(name, op, audit_table, schema)
 
-    if dialect_name == "mysql":
-        # MySQL triggers carry their body inline, so there is no backing function.
+    if dialect_name in {"mysql", "sqlite"}:
+        # These triggers carry their body inline, so there is no backing function.
         return None
 
     raise NotImplementedError(f"Audit tables are not supported for '{dialect_name}'.")
+
+
+def _unsupported_sqlite_context_value(column: Column) -> str:
+    raise NotImplementedError(
+        f"Audit context columns ('{column.name}') are not supported for 'sqlite',"
+        " which has no session variables."
+    )
+
+
+def _sqlite_trigger(
+    name: str, op: str, table: Table, audit_table: Table
+) -> BaseTrigger:
+    if audit_table.schema:
+        raise NotImplementedError(
+            "Audit tables in a schema are not supported for 'sqlite'."
+        )
+
+    audit_columns, old_elements, new_elements = _audit_elements(
+        audit_table, quote_identifier, _unsupported_sqlite_context_value
+    )
+    audit_columns_str = ", ".join(audit_columns)
+    elements = _operation_elements(op.upper(), old_elements, new_elements)
+    # SQLite has no notion of a database user.
+    body = (
+        f"INSERT INTO {quote_name(audit_table.fullname)} ({audit_columns_str})"  # noqa: S608
+        f" VALUES ('{op[0].upper()}', CURRENT_TIMESTAMP, 'sqlite', {elements})"
+    )
+    return sqlite.Trigger.after(op, on=table.fullname, execute=body, name=name)
 
 
 def _resolve_trigger(
@@ -304,6 +333,9 @@ def _resolve_trigger(
             f" VALUES ('{op[0].upper()}', NOW(), CURRENT_USER(), {elements})"
         )
         return mysql.Trigger.after(op, on=table.fullname, execute=body, name=name)
+
+    if dialect_name == "sqlite":
+        return _sqlite_trigger(name, op, table, audit_table)
 
     raise NotImplementedError(f"Audit tables are not supported for '{dialect_name}'.")
 
@@ -444,7 +476,12 @@ def set_context_values(connectable, **values):
     transaction. As such, `None` explicitly resets the variable, rather than being skipped.
     """
     bind = connectable.get_bind() if isinstance(connectable, Session) else connectable
-    dialect_name = bind.dialect.name
+    dialect_name = get_dialect_name(bind)
+    if dialect_name == "sqlite":
+        raise NotImplementedError(
+            "Audit context values are not supported for 'sqlite',"
+            " which has no session variables."
+        )
 
     for name, value in values.items():
         if dialect_name == "mysql":
