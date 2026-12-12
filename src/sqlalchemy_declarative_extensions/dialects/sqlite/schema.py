@@ -17,3 +17,8 @@ def views_query(schema: Optional[str] = None):
         f" FROM {tablename}"
         " WHERE type == 'view'",
     ).bindparams(bindparam("schema", schema))
+
+
+triggers_query = text(
+    "SELECT name AS name, sql AS definition FROM sqlite_master WHERE type == 'trigger'"
+)

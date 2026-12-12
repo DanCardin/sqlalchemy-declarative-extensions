@@ -3,7 +3,11 @@ from collections.abc import Iterable
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
-from sqlalchemy_declarative_extensions.dialects.sqlite.schema import views_query
+from sqlalchemy_declarative_extensions.dialects.sqlite.schema import (
+    triggers_query,
+    views_query,
+)
+from sqlalchemy_declarative_extensions.dialects.sqlite.trigger import Trigger
 from sqlalchemy_declarative_extensions.sql import filter_ignored
 from sqlalchemy_declarative_extensions.view.base import View
 
@@ -42,3 +46,15 @@ def get_views_sqlite(
         for v in connection.execute(views_query(schema and schema)).fetchall()
     ]
     return filter_ignored(views, ignore, include=include)
+
+
+def get_triggers_sqlite(connection: Connection) -> list[Trigger]:
+    return [
+        Trigger.from_sql(t.name, t.definition)
+        for t in connection.execute(triggers_query).fetchall()
+    ]
+
+
+def get_functions_sqlite(connection: Connection):
+    """SQLite has no user-defined functions stored in the database."""
+    return []

@@ -39,7 +39,9 @@ from sqlalchemy_declarative_extensions.dialects.snowflake.query import (
 )
 from sqlalchemy_declarative_extensions.dialects.sqlite.query import (
     check_schema_exists_sqlite,
+    get_functions_sqlite,
     get_schemas_sqlite,
+    get_triggers_sqlite,
     get_views_sqlite,
 )
 from sqlalchemy_declarative_extensions.function.base import Function
@@ -142,17 +144,20 @@ get_procedure_cls = dialect_dispatch(
 
 get_functions = dialect_dispatch(
     postgresql=get_functions_postgresql,
+    sqlite=get_functions_sqlite,
     mysql=get_functions_mysql,
 )
 
 get_function_cls = dialect_dispatch(
     postgresql=get_cls(postgresql.Function, Function),
     mysql=get_cls(mysql.Function, Function),
+    sqlite=get_cls(Function, Function),
 )
 
 get_triggers = dialect_dispatch(
     postgresql=get_triggers_postgresql,
     mysql=get_triggers_mysql,
+    sqlite=get_triggers_sqlite,
 )
 
 
