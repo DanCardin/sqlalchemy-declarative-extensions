@@ -6,6 +6,7 @@
 
 - feat: Implement dialect agnostic audit functionality.
 - feat: Support MySQL `Schemas`/`Databases` as the same construct (given they're synonymous in MySQL).
+- feat: Support SQLite `Triggers` and audit tables.
 
 ## 0.19
 

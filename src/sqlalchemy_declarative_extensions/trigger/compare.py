@@ -8,6 +8,7 @@ from sqlalchemy.engine import Connection
 from sqlalchemy_declarative_extensions.dialects import get_triggers
 from sqlalchemy_declarative_extensions.op import ExecuteOp
 from sqlalchemy_declarative_extensions.sql import filter_ignored
+from sqlalchemy_declarative_extensions.sqlalchemy import get_dialect_name
 from sqlalchemy_declarative_extensions.trigger.base import Trigger, Triggers
 
 
@@ -51,7 +52,7 @@ Operation = Union[CreateTriggerOp, UpdateTriggerOp, DropTriggerOp]
 def compare_triggers(connection: Connection, triggers: Triggers) -> list[Operation]:
     result: list[Operation] = []
 
-    dialect_name = connection.dialect.name
+    dialect_name = get_dialect_name(connection)
     resolved = [r for t in triggers if (r := t.resolve(dialect_name)) is not None]
     triggers = replace(triggers, triggers=[t.normalize() for t in resolved])
     triggers_by_identity = {r.identity: r for r in triggers.triggers}

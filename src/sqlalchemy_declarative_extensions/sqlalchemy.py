@@ -21,6 +21,14 @@ T = TypeVar("T")
 P = ParamSpec("P")
 
 
+def get_dialect_name(connection: Connection) -> str:
+    """Return the dialect name, collapsing sqlite variants (i.e. driver wrappers) to `sqlite`."""
+    dialect_name = connection.dialect.name
+    if "sqlite" in dialect_name:
+        return "sqlite"
+    return dialect_name
+
+
 def dialect_dispatch(
     postgresql: Callable[Concatenate[Connection, P], T] | None = None,
     sqlite: Callable[Concatenate[Connection, P], T] | None = None,
@@ -36,9 +44,7 @@ def dialect_dispatch(
     }
 
     def dispatch(connection: Connection, *args: P.args, **kwargs: P.kwargs) -> T:
-        dialect_name = connection.dialect.name
-        if "sqlite" in dialect_name:
-            dialect_name = "sqlite"
+        dialect_name = get_dialect_name(connection)
 
         dispatcher = dispatchers.get(dialect_name) or default
         if dispatcher is None:  # pragma: no cover

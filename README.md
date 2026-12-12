@@ -31,9 +31,9 @@ Object support includes:
 | Views          | ✓        | ✓     | ✓      | ✓         |
 | Functions      | ✓        | ✓     | N/A    |           |
 | Procedures     | ✓        | ✓     | N/A    |           |
-| Triggers       | ✓        | ✓     |        | N/A       |
+| Triggers       | ✓        | ✓     | ✓      | N/A       |
 | Rows (data)    | ✓        | ✓     | ✓      | ✓         |
-| "Audit Tables" | ✓        | ✓     |        |           |
+| "Audit Tables" | ✓        | ✓     | ✓      |           |
 
 Notes:
 
@@ -44,6 +44,8 @@ Notes:
   dialect that you can use SQLAlchemy to connect to.
 - "Audit Tables" are a higher-level set of functions/triggers which record data
   changes against some source table.
+  On SQLite, audit tables do not support context columns (there are no session
+  variables), schemas, or a real database user (`audit_current_user` is `'sqlite'`).
 
 In principle, this library **can** absolutely support any database supported by
 SQLAlchemy, and capable of being introspected enough to support detection of
