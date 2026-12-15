@@ -31,9 +31,9 @@ Object support includes:
 | Views          | ✓        | ✓     | ✓      | ✓         |
 | Functions      | ✓        | ✓     | N/A    |           |
 | Procedures     | ✓        | ✓     | N/A    |           |
-| Triggers       | ✓        | ✓     |        | N/A       |
+| Triggers       | ✓        | ✓     | ✓      | N/A       |
 | Rows (data)    | ✓        | ✓     | ✓      | ✓         |
-| "Audit Tables" | ✓        | ✓     |        |           |
+| "Audit Tables" | ✓        | ✓     | ✓      |           |
 
 Notes:
 

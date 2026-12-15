@@ -9,6 +9,7 @@ from sqlalchemy_declarative_extensions.dialects import get_function_cls, get_fun
 from sqlalchemy_declarative_extensions.function.base import Function, Functions
 from sqlalchemy_declarative_extensions.op import ExecuteOp
 from sqlalchemy_declarative_extensions.sql import filter_ignored
+from sqlalchemy_declarative_extensions.sqlalchemy import get_dialect_name
 
 
 @dataclass
@@ -51,7 +52,7 @@ Operation = Union[CreateFunctionOp, UpdateFunctionOp, DropFunctionOp]
 def compare_functions(connection: Connection, functions: Functions) -> list[Operation]:
     result: list[Operation] = []
 
-    dialect_name = connection.dialect.name
+    dialect_name = get_dialect_name(connection)
     functions = replace(
         functions,
         functions=[
